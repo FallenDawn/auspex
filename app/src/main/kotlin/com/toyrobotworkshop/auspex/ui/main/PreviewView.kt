@@ -78,7 +78,7 @@ fun PreviewView(
                     )
                 }
             }
-            .pointerInput(Unit) {
+            .pointerInput(onTap) {
                 detectTapGestures(
                     onTap = { onTap() },
                     onDoubleTap = {
