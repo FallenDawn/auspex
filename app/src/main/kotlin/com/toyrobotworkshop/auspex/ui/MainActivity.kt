@@ -1,6 +1,7 @@
 package com.toyrobotworkshop.auspex.ui
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.Bundle
@@ -21,6 +22,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        applyOrientationPreference()
         handleUsbIntent(intent)
         setContent {
             AuspexTheme {
@@ -31,6 +33,16 @@ class MainActivity : ComponentActivity() {
                     NavGraph(navController = navController)
                 }
             }
+        }
+    }
+
+    private fun applyOrientationPreference() {
+        val forceLandscape = getSharedPreferences("auspex_settings", MODE_PRIVATE)
+            .getBoolean("force_landscape", false)
+        requestedOrientation = if (forceLandscape) {
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
         }
     }
 
