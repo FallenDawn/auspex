@@ -1,6 +1,8 @@
 package com.toyrobotworkshop.auspex.ui.settings
 
+import android.app.Activity
 import android.content.ClipData
+import android.content.pm.ActivityInfo
 import android.content.ClipboardManager
 import android.os.Build
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -44,6 +46,12 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val packageName = context.packageName
+    val orientationPreferences = remember(context) {
+        context.getSharedPreferences("auspex_settings", android.content.Context.MODE_PRIVATE)
+    }
+    var forceLandscape by remember {
+        mutableStateOf(orientationPreferences.getBoolean("force_landscape", false))
+    }
 
     // Package info for version
     val packageInfo = try {
@@ -109,6 +117,37 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(bottom = 32.dp)
         ) {
+            // Display orientation
+            item {
+                SettingsGroup(title = stringResource(R.string.section_display)) {
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.force_landscape_title)) },
+                        supportingContent = {
+                            Text(
+                                stringResource(R.string.force_landscape_summary),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        trailingContent = {
+                            Switch(
+                                checked = forceLandscape,
+                                onCheckedChange = { enabled ->
+                                    forceLandscape = enabled
+                                    orientationPreferences.edit()
+                                        .putBoolean("force_landscape", enabled)
+                                        .apply()
+                                    (context as? Activity)?.requestedOrientation =
+                                        if (enabled) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                                        else ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+                                }
+                            )
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    )
+                }
+            }
+
             // Preview and camera output resolution
             item {
                 SettingsGroup(title = stringResource(R.string.section_preview_resolution)) {
