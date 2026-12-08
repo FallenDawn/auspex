@@ -32,7 +32,6 @@ fun PreviewView(
     modifier: Modifier = Modifier,
     cameraResolutionWidth: Int?,
     cameraResolutionHeight: Int?,
-    deviceRotationDegrees: Float,
     onSurfaceReady: (Surface) -> Unit,
     onSurfaceDestroyed: () -> Unit,
 ) {
@@ -48,12 +47,15 @@ fun PreviewView(
         }
     }
 
-    val aspectRatio = remember(cameraResolutionWidth, cameraResolutionHeight, deviceRotationDegrees) {
-        if (cameraResolutionWidth != null && cameraResolutionHeight != null) {
-            val isLandscape = deviceRotationDegrees in 45f..315f
-            if (isLandscape) cameraResolutionHeight.toFloat() / cameraResolutionWidth.toFloat()
-            else cameraResolutionWidth.toFloat() / cameraResolutionHeight.toFloat()
-        } else 1f
+    // Keep the camera's native frame orientation. The Activity now follows
+    // the phone orientation, so swapping width/height based on the sensor would
+    // rotate the preview layout a second time.
+    val aspectRatio = remember(cameraResolutionWidth, cameraResolutionHeight) {
+        if (cameraResolutionWidth != null && cameraResolutionHeight != null &&
+            cameraResolutionHeight > 0
+        ) {
+            cameraResolutionWidth.toFloat() / cameraResolutionHeight.toFloat()
+        } else 4f / 3f
     }
 
     var zoom by remember { mutableFloatStateOf(1f) }
