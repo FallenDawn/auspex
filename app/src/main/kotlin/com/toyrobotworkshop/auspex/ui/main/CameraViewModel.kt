@@ -15,6 +15,7 @@ import androidx.lifecycle.viewModelScope
 import com.toyrobotworkshop.auspex.camera.CameraInterface
 import com.toyrobotworkshop.auspex.camera.CameraManager
 import com.toyrobotworkshop.auspex.util.UsbReceiver
+import com.toyrobotworkshop.auspex.util.FileSaver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,6 +48,7 @@ class CameraViewModel @Inject constructor(
     // Surface from PreviewView (SurfaceView)
     private var previewSurface: Surface? = null
     private var autoResolution: com.toyrobotworkshop.auspex.camera.Size? = null
+    private var recordingOutputPath: String? = null
 
     // Broadcast receiver for USB plug/unplug events from UsbReceiver
     private val usbEventReceiver = object : BroadcastReceiver() {
@@ -430,9 +432,12 @@ class CameraViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            val result = runCatching { cam.capturePhoto(path).getOrThrow() }
+            val result = runCatching {
+                cam.capturePhoto(path).getOrThrow()
+                FileSaver.publishPhoto(getApplication(), path)
+            }
             result.onSuccess {
-                Toast.makeText(getApplication(), "Photo captured", Toast.LENGTH_SHORT).show()
+                Toast.makeText(getApplication(), "Photo saved to Pictures/OTGCamera", Toast.LENGTH_SHORT).show()
             }.onFailure { error ->
                 Log.e(tag, "Photo capture failed", error)
                 Toast.makeText(getApplication(), "Photo failed: ${error.message ?: "unknown error"}", Toast.LENGTH_LONG).show()
@@ -448,6 +453,7 @@ class CameraViewModel @Inject constructor(
         viewModelScope.launch {
             val result = runCatching { cam.startRecording(path).getOrThrow() }
             result.onSuccess {
+                recordingOutputPath = path
                 _uiState.value = _uiState.value.copy(isRecording = true)
                 Toast.makeText(getApplication(), "Recording started", Toast.LENGTH_SHORT).show()
             }.onFailure { error ->
@@ -467,8 +473,18 @@ class CameraViewModel @Inject constructor(
             val result = runCatching { cam.stopRecording().getOrThrow() }
             _uiState.value = _uiState.value.copy(isRecording = false)
             result.onSuccess {
-                Toast.makeText(getApplication(), "Recording saved", Toast.LENGTH_SHORT).show()
+                val outputPath = recordingOutputPath
+                recordingOutputPath = null
+                runCatching {
+                    if (outputPath != null) FileSaver.publishVideo(getApplication(), outputPath)
+                }.onFailure { error ->
+                    Log.e(tag, "Failed to publish recorded video to MediaStore", error)
+                    Toast.makeText(getApplication(), "Recording finished but could not add it to gallery: ${error.message}", Toast.LENGTH_LONG).show()
+                }.onSuccess {
+                    Toast.makeText(getApplication(), "Video saved to Movies/OTGCamera", Toast.LENGTH_SHORT).show()
+                }
             }.onFailure { error ->
+                recordingOutputPath = null
                 Log.e(tag, "Failed to stop recording", error)
                 Toast.makeText(getApplication(), "Failed to save recording: ${error.message ?: "unknown error"}", Toast.LENGTH_LONG).show()
             }
