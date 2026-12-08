@@ -104,7 +104,7 @@
     <string name="gallery">Gallery</string>
     <string name="section_display">Display</string>
     <string name="force_landscape_title">Force landscape</string>
-    <string name="force_landscape_summary">Keep Auspex in landscape orientation. Turn off to follow the phone's rotation sensor.</string>
+    <string name="force_landscape_summary">Keep Auspex in landscape orientation. Turn off to follow device rotation.</string>
     <string name="section_preview_resolution">Preview &amp; Resolution</string>
     <string name="resolution_mode_label">Camera output resolution</string>
     <string name="active_resolution_label">Active output size</string>
