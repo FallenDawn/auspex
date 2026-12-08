@@ -1,17 +1,13 @@
 package com.toyrobotworkshop.auspex.ui.main
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -19,41 +15,26 @@ import com.toyrobotworkshop.auspex.R
 
 /**
  * Shown when no USB camera is detected.
+ * Activity orientation is handled by MainActivity; this screen must not rotate
+ * its contents a second time.
  */
 @Composable
 fun NoDeviceScreen(
     onRetry: () -> Unit,
 ) {
-    val deviceRotationDegrees by rememberDeviceRotation()
-    val animatedRotation by animateFloatAsState(
-        targetValue = deviceRotationDegrees,
-        animationSpec = tween(durationMillis = 300),
-        label = "NoDeviceRotation"
-    )
-
     Scaffold { padding ->
-        BoxWithConstraints(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                .padding(horizontal = 32.dp),
             contentAlignment = Alignment.Center
         ) {
-            val isRotated = deviceRotationDegrees == 90f || deviceRotationDegrees == 270f
-            
-            // If the device is horizontal, the 'width' of our content area 
-            // should match the device's vertical height (maxHeight) to avoid squashing.
-            val contentWidth = if (isRotated) maxHeight else maxWidth
-            val contentHeight = if (isRotated) maxWidth else maxHeight
-
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .requiredSize(width = contentWidth, height = contentHeight)
-                    .rotate(animatedRotation)
-                    .padding(horizontal = 32.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                // Decorative icon — 48dp per M3 empty state guidance
                 Icon(
                     imageVector = Icons.Rounded.VideocamOff,
                     contentDescription = null,
@@ -80,7 +61,6 @@ fun NoDeviceScreen(
 
                 Spacer(Modifier.height(24.dp))
 
-                // Content-sized OutlinedButton with leading icon
                 OutlinedButton(onClick = onRetry) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
