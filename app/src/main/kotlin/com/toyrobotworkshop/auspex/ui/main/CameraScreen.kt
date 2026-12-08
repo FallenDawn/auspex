@@ -1,6 +1,7 @@
 package com.toyrobotworkshop.auspex.ui.main
 
 import android.Manifest
+import android.content.Intent
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -72,6 +73,21 @@ fun CameraScreen(
         val cameraGranted = perms[Manifest.permission.CAMERA] == true
         if (cameraGranted) {
             viewModel.detectAndInitialize(context)
+        }
+    }
+
+    // Open the system media picker and hand selected media to its viewer.
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val mimeType = context.contentResolver.getType(uri) ?: "*/*"
+            val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, mimeType)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            runCatching { context.startActivity(viewIntent) }
+                .onFailure { Toast.makeText(context, "No app can open this media", Toast.LENGTH_SHORT).show() }
         }
     }
 
@@ -160,7 +176,7 @@ fun CameraScreen(
                     CameraIconButton(
                         imageVector = Icons.Rounded.PhotoLibrary,
                         contentDescription = stringResource(R.string.action_gallery),
-                        onClick = { Toast.makeText(context, "Gallery is not implemented yet", Toast.LENGTH_SHORT).show() },
+                        onClick = { galleryLauncher.launch(arrayOf("image/*", "video/*")) },
                         modifier = Modifier.offset(y = (-25).dp),
                         buttonSize = 80.dp,
                     )
