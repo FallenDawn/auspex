@@ -34,6 +34,7 @@ fun PreviewView(
     cameraResolutionHeight: Int?,
     onSurfaceReady: (Surface) -> Unit,
     onSurfaceDestroyed: () -> Unit,
+    onTap: () -> Unit = {},
 ) {
     val callback = remember {
         object : SurfaceHolder.Callback {
@@ -79,6 +80,7 @@ fun PreviewView(
             }
             .pointerInput(Unit) {
                 detectTapGestures(
+                    onTap = { onTap() },
                     onDoubleTap = {
                         zoom = 1f
                         pan = Offset.Zero
@@ -113,7 +115,7 @@ fun PreviewView(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(aspectRatio),
+                .aspectRatio(aspectRatio, matchHeightConstraintsFirst = true),
         )
     }
 }
