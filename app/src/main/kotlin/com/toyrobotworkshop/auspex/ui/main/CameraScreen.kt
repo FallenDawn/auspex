@@ -178,7 +178,6 @@ fun CameraScreen(
                         containerColor = if (isRecording) Color(0xFFB71C1C) else Color(0xFF2A2A2A),
                         modifier = Modifier
                             .offset(x = (-15).dp),
-                        rotation = deviceRotationDegrees,
                     )
                     Spacer(Modifier.width(8.dp))
                     // Shutter — always tappable, even while recording
@@ -187,8 +186,7 @@ fun CameraScreen(
                         contentDescription = stringResource(R.string.capture_photo),
                         onClick = { viewModel.capturePhoto(FileSaver.getPhotoPath(context.cacheDir)) },
                         modifier = Modifier.offset(y = (-25).dp),
-                        rotation = deviceRotationDegrees,
-                        buttonSize = 80.dp,
+                            buttonSize = 80.dp,
                     )
                     Spacer(Modifier.width(8.dp))
                 }
