@@ -9,6 +9,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CameraAlt
@@ -23,9 +25,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import android.content.res.Configuration
+import kotlinx.coroutines.delay
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -49,6 +54,15 @@ fun CameraScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    var landscapeControlsVisible by remember { mutableStateOf(true) }
+
+    LaunchedEffect(isLandscape, landscapeControlsVisible) {
+        if (isLandscape && landscapeControlsVisible) {
+            delay(5_000)
+            landscapeControlsVisible = false
+        }
+    }
 
     // Track physical device rotation via sensor
     // Runtime permissions
@@ -136,7 +150,7 @@ fun CameraScreen(
         containerColor = Color.Black,
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
-            if (isCameraReady) {
+            if (isCameraReady && !isLandscape) {
                 BottomAppBar(
                     containerColor = Color.Black,
                     contentPadding = PaddingValues(horizontal = 8.dp),
@@ -211,7 +225,51 @@ fun CameraScreen(
                     onSurfaceDestroyed = {
                         viewModel.clearPreviewSurface()
                     },
+                    onTap = {
+                        if (isLandscape) landscapeControlsVisible = true
+                    },
                 )
+            }
+
+            if (isLandscape && isCameraReady && landscapeControlsVisible) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 10.dp)
+                        .background(Color.Black.copy(alpha = 0.58f), RoundedCornerShape(28.dp))
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    CameraIconButton(
+                        imageVector = Icons.Rounded.PhotoLibrary,
+                        contentDescription = stringResource(R.string.action_gallery),
+                        onClick = { Toast.makeText(context, "Gallery is not implemented yet", Toast.LENGTH_SHORT).show() },
+                        buttonSize = 44.dp,
+                    )
+                    CameraIconButton(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = stringResource(R.string.action_settings),
+                        onClick = onSettingsClick,
+                        buttonSize = 44.dp,
+                    )
+                    CameraIconButton(
+                        imageVector = if (isRecording) Icons.Rounded.Stop else Icons.Rounded.FiberManualRecord,
+                        contentDescription = stringResource(if (isRecording) R.string.stop_recording else R.string.start_recording),
+                        onClick = {
+                            if (isRecording) viewModel.stopRecording()
+                            else viewModel.startRecording(FileSaver.getVideoPath(context.cacheDir))
+                        },
+                        containerColor = if (isRecording) Color(0xFFB71C1C) else Color(0xFF2A2A2A),
+                        buttonSize = 44.dp,
+                    )
+                    CameraIconButton(
+                        imageVector = Icons.Rounded.CameraAlt,
+                        contentDescription = stringResource(R.string.capture_photo),
+                        onClick = { viewModel.capturePhoto(FileSaver.getPhotoPath(context.cacheDir)) },
+                        buttonSize = 44.dp,
+                    )
+                }
             }
 
             // Initializing overlay
