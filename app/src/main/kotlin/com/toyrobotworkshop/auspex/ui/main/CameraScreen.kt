@@ -2,6 +2,7 @@ package com.toyrobotworkshop.auspex.ui.main
 
 import android.Manifest
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -145,7 +146,7 @@ fun CameraScreen(
                     CameraIconButton(
                         imageVector = Icons.Rounded.PhotoLibrary,
                         contentDescription = stringResource(R.string.action_gallery),
-                        onClick = { /* TODO: gallery */ },
+                        onClick = { Toast.makeText(context, "Gallery is not implemented yet", Toast.LENGTH_SHORT).show() },
                         modifier = Modifier.offset(y = (-25).dp),
                         buttonSize = 80.dp,
                     )
