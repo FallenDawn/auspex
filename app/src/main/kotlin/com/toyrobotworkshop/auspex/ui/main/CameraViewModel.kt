@@ -9,6 +9,7 @@ import android.view.Surface
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.util.Log
+import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.toyrobotworkshop.auspex.camera.CameraInterface
@@ -424,30 +425,52 @@ class CameraViewModel @Inject constructor(
     }
 
     fun capturePhoto(path: String) {
-        val cam = camera ?: return
-        viewModelScope.launch { cam.capturePhoto(path) }
+        val cam = camera ?: run {
+            Toast.makeText(getApplication(), "Camera is not ready", Toast.LENGTH_SHORT).show()
+            return
+        }
+        viewModelScope.launch {
+            val result = runCatching { cam.capturePhoto(path).getOrThrow() }
+            result.onSuccess {
+                Toast.makeText(getApplication(), "Photo captured", Toast.LENGTH_SHORT).show()
+            }.onFailure { error ->
+                Log.e(tag, "Photo capture failed", error)
+                Toast.makeText(getApplication(), "Photo failed: ${error.message ?: "unknown error"}", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     fun startRecording(path: String) {
-        val cam = camera ?: return
-        _uiState.value = _uiState.value.copy(isRecording = true)
+        val cam = camera ?: run {
+            Toast.makeText(getApplication(), "Camera is not ready", Toast.LENGTH_SHORT).show()
+            return
+        }
         viewModelScope.launch {
-            try {
-                cam.startRecording(path)
-            } catch (e: Exception) {
-                Log.e(tag, "Failed to start recording", e)
+            val result = runCatching { cam.startRecording(path).getOrThrow() }
+            result.onSuccess {
+                _uiState.value = _uiState.value.copy(isRecording = true)
+                Toast.makeText(getApplication(), "Recording started", Toast.LENGTH_SHORT).show()
+            }.onFailure { error ->
+                Log.e(tag, "Failed to start recording", error)
                 _uiState.value = _uiState.value.copy(isRecording = false)
+                Toast.makeText(getApplication(), "Recording failed: ${error.message ?: "unknown error"}", Toast.LENGTH_LONG).show()
             }
         }
     }
 
     fun stopRecording() {
-        val cam = camera ?: return
+        val cam = camera ?: run {
+            _uiState.value = _uiState.value.copy(isRecording = false)
+            return
+        }
         viewModelScope.launch {
-            try {
-                cam.stopRecording()
-            } finally {
-                _uiState.value = _uiState.value.copy(isRecording = false)
+            val result = runCatching { cam.stopRecording().getOrThrow() }
+            _uiState.value = _uiState.value.copy(isRecording = false)
+            result.onSuccess {
+                Toast.makeText(getApplication(), "Recording saved", Toast.LENGTH_SHORT).show()
+            }.onFailure { error ->
+                Log.e(tag, "Failed to stop recording", error)
+                Toast.makeText(getApplication(), "Failed to save recording: ${error.message ?: "unknown error"}", Toast.LENGTH_LONG).show()
             }
         }
     }
